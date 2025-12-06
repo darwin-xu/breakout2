@@ -7,9 +7,15 @@
         "dev": "vite",
         "build": "vite build",
         "preview": "vite preview",
-        "lint": "tsc --noEmit"
+        "lint": "tsc --noEmit",
+        "train": "tsx train/train.ts",
+        "ai:play": "tsx train/play.ts",
+        "playwright:install": "playwright install chromium"
     },
     "devDependencies": {
+        "@types/node": "^20.10.5",
+        "playwright": "^1.42.0",
+        "tsx": "^4.7.0",
         "typescript": "^5.3.3",
         "vite": "^5.0.4"
     }

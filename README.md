@@ -16,6 +16,27 @@ npm run build
 npm run preview
 ```
 
+### Train (headless)
+
+Uses Playwright to run the game in a headless Chromium page with `?headless=1`, driving it via the exposed `window.breakoutAPI` and updating a tiny Q-table after every episode.
+
+```sh
+npm run playwright:install   # one-time: download headless Chromium
+npm run train
+```
+
+### Watch AI play (uses trained model)
+
+```sh
+npm run ai:play
+```
+
+This launches a visible Chromium window, loads `train/model.json`, and drives the paddle in real time using the learned Q-table. Train first if you have no model yet.
+
+Artifacts:
+- Training model is saved after each episode to `train/model.json` and loaded automatically on the next run.
+- Adjust episode count, rewards, and discretization in `train/train.ts`.
+
 ## Controls
 - Mouse: move paddle.
 - Keyboard: Left/Right arrows or A/D to move; Space to launch or restart.

@@ -13,6 +13,8 @@ if (!canvas || !statusLine) {
     throw new Error("Canvas or status line missing from DOM");
 }
 
+const headless = new URLSearchParams(window.location.search).has("headless");
+
 const sound = new SoundBusImpl();
 const status: StatusBus = {
     update: (msg: string) => {
@@ -33,16 +35,19 @@ function loop(now: number): void {
     game.draw();
     requestAnimationFrame(loop);
 }
-
-requestAnimationFrame(loop);
+if (!headless) {
+    requestAnimationFrame(loop);
+}
 
 // Mouse controls (absolute paddle position).
-canvas.addEventListener("mousemove", (ev: MouseEvent) => {
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const x = (ev.clientX - rect.left) * scaleX;
-    game.setPaddleX(x);
-});
+if (!headless) {
+    canvas.addEventListener("mousemove", (ev: MouseEvent) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const x = (ev.clientX - rect.left) * scaleX;
+        game.setPaddleX(x);
+    });
+}
 
 // Keyboard controls.
 window.addEventListener("keydown", (ev: KeyboardEvent) => {
@@ -72,6 +77,8 @@ window.addEventListener("keyup", (ev: KeyboardEvent) => {
 });
 
 // Pointer press starts game.
-canvas.addEventListener("click", () => {
-    game.start();
-});
+if (!headless) {
+    canvas.addEventListener("click", () => {
+        game.start();
+    });
+}
