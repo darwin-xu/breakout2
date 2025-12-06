@@ -26,16 +26,12 @@ async function main(): Promise<void> {
 
     await startAI(page, model);
 
-    console.log("AI playback running. Close the browser or press Ctrl+C to stop.");
-
-    // Keep process alive until browser closes.
-    await browser.contexts()[0].pages()[0].waitForEvent("close");
     await browser.close();
     await server.close();
 }
 
 async function startAI(page: Page, model: Model): Promise<void> {
-    await page.evaluate(({ model: m, actions }) => {
+    const maxScore = await page.evaluate(({ model: m, actions }) => {
         const g: { __name?: (v: unknown) => unknown } = globalThis as unknown as { __name?: (v: unknown) => unknown };
         if (!g.__name) {
             g.__name = (target: unknown) => target; // guard for esbuild/tsx helpers when serialized
@@ -84,6 +80,13 @@ async function startAI(page: Page, model: Model): Promise<void> {
         function chooseAction(state: GameSnapshot): Action {
             const key = encodeState(state);
             const q = getQ(key);
+            const allEqual = q[0] === q[1] && q[1] === q[2];
+            if (allEqual) {
+                // If policy is flat/untrained for this state, just chase the ball.
+                if (state.ball.x < state.paddle.x - 4) return ACTIONS[0];
+                if (state.ball.x > state.paddle.x + 4) return ACTIONS[2];
+                return ACTIONS[1];
+            }
             let best = 0;
             for (let i = 1; i < q.length; i++) {
                 if (q[i] > q[best]) {
@@ -93,20 +96,60 @@ async function startAI(page: Page, model: Model): Promise<void> {
             return ACTIONS[best];
         }
 
-        function tick(): void {
-            const state = game.getState();
-            if (!state.running) {
-                game.start();
-            }
-            const action = chooseAction(state);
-            const target = state.paddle.x + action * 0.12 * width;
-            const nx = Math.max(0, Math.min(1, target / width));
-            game.setPaddleNormalized(nx);
-            requestAnimationFrame(tick);
-        }
+        let bestScore = 0;
 
-        requestAnimationFrame(tick);
+        return new Promise<number>(resolve => {
+            let lastLives = game.getState().lives;
+            let waitUntil = 0;
+            let done = false;
+            const paddleLerp = 0.35; // smooth paddle movement
+
+            function step(): void {
+                if (done) {
+                    return;
+                }
+                const state = game.getState();
+
+                if (!state.running) {
+                    if (performance.now() >= waitUntil) {
+                        game.start();
+                    }
+                }
+
+                const action = chooseAction(state);
+                const target = state.paddle.x + action * 0.12 * width;
+                const desired = Math.max(0, Math.min(1, target / width));
+                const current = state.paddle.x / width;
+                const nx = current + (desired - current) * paddleLerp;
+                game.setPaddleNormalized(nx);
+
+                game.step(16); // advance ~1 frame worth of ms
+
+                const next = game.getState();
+                if (next.lives < lastLives) {
+                    waitUntil = performance.now() + 800; // pause before next serve
+                }
+                lastLives = next.lives;
+
+                const bricksAlive = next.bricks.filter(b => b.alive).length;
+                if (next.score > bestScore) {
+                    bestScore = next.score;
+                }
+
+                if (next.lives <= 0 || bricksAlive === 0) {
+                    done = true;
+                    resolve(bestScore);
+                    return;
+                }
+
+                requestAnimationFrame(step);
+            }
+
+            requestAnimationFrame(step);
+        });
     }, { model, actions: ACTIONS });
+
+    console.log(`AI finished one game. Max score: ${maxScore}`);
 }
 
 function loadModel(): Model {
