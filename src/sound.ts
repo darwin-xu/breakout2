@@ -9,6 +9,14 @@ export class SoundBusImpl {
         this.oneShot(880, 0.06, 0.15);
     }
 
+    public paddle(): void {
+        this.ensureContext();
+        if (!this.ctx) {
+            return;
+        }
+        this.oneShot(660, 0.05, 0.1);
+    }
+
     public lose(): void {
         this.ensureContext();
         if (!this.ctx) {

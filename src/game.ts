@@ -35,6 +35,7 @@ export interface BreakoutAPI {
 export interface SoundBus {
     hit: () => void;
     lose: () => void;
+    paddle: () => void;
 }
 
 export interface StatusBus {
@@ -133,9 +134,11 @@ export class Game {
         }
         this.running = true;
         this.waiting = false;
-        // Launch straight up initially.
-        this.ballVX = 0;
-        this.ballVY = -this.ballSpeed;
+        // Launch roughly upward with slight random angle to avoid straight repeats.
+        const maxTilt = Math.PI / 12; // +/- 15 degrees
+        const angle = (Math.random() * 2 - 1) * maxTilt;
+        this.ballVX = this.ballSpeed * Math.sin(angle);
+        this.ballVY = -this.ballSpeed * Math.cos(angle);
         this.status.update("Breakout! Destroy all bricks.");
     }
 
@@ -233,6 +236,7 @@ export class Game {
 
         // Place ball just above paddle to avoid sticking.
         this.ballY = paddleTop - r - 0.5;
+        this.sound.paddle();
 
         const relative = (this.ballX - this.paddleX) / (this.paddleW / 2);
         const maxBounce = Math.PI / 3; // 60 degrees max tilt from straight up.
