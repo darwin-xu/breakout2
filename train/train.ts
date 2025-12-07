@@ -13,7 +13,7 @@ interface Model {
     episodes: number;
 }
 
-const MODEL_PATH = path.resolve(process.cwd(), "train", "model.json");
+const MODEL_PATH = resolveModelPath();
 const PORT = 4173;
 const HEADLESS_URL = `http://127.0.0.1:${PORT}/?headless=1`;
 const ACTIONS: Action[] = [-1, 0, 1];
@@ -360,6 +360,19 @@ function loadModel(): Model {
 
 function saveModel(model: Model): void {
     fs.writeFileSync(MODEL_PATH, JSON.stringify(model, null, 2));
+}
+
+function resolveModelPath(): string {
+    const arg = process.argv[2];
+    const envPath = process.env.MODEL_PATH;
+
+    if (arg && !arg.includes("/") && !arg.includes("\\")) {
+        const fileName = arg.endsWith(".json") ? arg : `${arg}.json`;
+        return path.resolve(process.cwd(), "train", fileName);
+    }
+
+    const chosen = arg || envPath || path.resolve(process.cwd(), "train", "model.json");
+    return path.isAbsolute(chosen) ? chosen : path.resolve(process.cwd(), chosen);
 }
 
 async function startDevServer(): Promise<ViteDevServer> {

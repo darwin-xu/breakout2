@@ -11,7 +11,7 @@ interface Model {
     episodes: number;
 }
 
-const MODEL_PATH = path.resolve(process.cwd(), "train", "model.json");
+const MODEL_PATH = resolveModelPath();
 const PORT = 4173;
 const ACTIONS: Action[] = [-1, 0, 1];
 
@@ -102,7 +102,7 @@ async function startAI(page: Page, model: Model): Promise<void> {
             let lastLives = game.getState().lives;
             let waitUntil = 0;
             let done = false;
-            const paddleLerp = 0.35; // smooth paddle movement
+            const paddleLerp = 0.1; // smooth paddle movement
 
             function step(): void {
                 if (done) {
@@ -164,6 +164,19 @@ function loadModel(): Model {
         console.error("Model not found or invalid. Train first with npm run train.");
         process.exit(1);
     }
+}
+
+function resolveModelPath(): string {
+    const arg = process.argv[2];
+    const envPath = process.env.MODEL_PATH;
+
+    if (arg && !arg.includes("/") && !arg.includes("\\")) {
+        const fileName = arg.endsWith(".json") ? arg : `${arg}.json`;
+        return path.resolve(process.cwd(), "train", fileName);
+    }
+
+    const chosen = arg || envPath || path.resolve(process.cwd(), "train", "model.json");
+    return path.isAbsolute(chosen) ? chosen : path.resolve(process.cwd(), chosen);
 }
 
 async function startDevServer(): Promise<ViteDevServer> {

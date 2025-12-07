@@ -22,13 +22,13 @@ Uses Playwright to run the game in a headless Chromium page with `?headless=1`, 
 
 ```sh
 npm run playwright:install   # one-time: download headless Chromium
-npm run train
+npm run train                 # optional: npm run train path/to/custom-model.json
 ```
 
 ### Watch AI play (uses trained model)
 
 ```sh
-npm run ai:play
+npm run ai:play               # optional: npm run ai:play path/to/custom-model.json
 ```
 
 This launches a visible Chromium window, loads `train/model.json`, and drives the paddle in real time using the learned Q-table. Train first if you have no model yet.
