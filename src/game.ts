@@ -80,6 +80,8 @@ export class Game {
 
     private readonly bottomMargin = 32; // space below paddle
 
+    private readonly paddleBouncePenalty = 1;
+
     private running = false;
     private waiting = true;
     private lives = 3;
@@ -237,6 +239,7 @@ export class Game {
         // Place ball just above paddle to avoid sticking.
         this.ballY = paddleTop - r - 0.5;
         this.sound.paddle();
+        this.score = Math.max(0, this.score - this.paddleBouncePenalty);
 
         const relative = (this.ballX - this.paddleX) / (this.paddleW / 2);
         const maxBounce = Math.PI / 3; // 60 degrees max tilt from straight up.
