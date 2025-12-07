@@ -34,6 +34,7 @@ interface EpisodeStats {
     avgTdError: number;
     epsilonUsed: number;
     success: boolean;
+    score: number;
     durationMs: number;
 }
 
@@ -78,6 +79,7 @@ async function main(): Promise<void> {
         logRow({
             episode: model.episodes,
             reward: stats.reward,
+            score: stats.score,
             avgReward,
             maxReward,
             bricks: stats.bricksCleared,
@@ -234,6 +236,8 @@ async function runEpisode(page: any, model: Model): Promise<EpisodeStats> {
         m.epsilon = Math.max(0.01, m.epsilon * 0.995);
         m.episodes += 1;
 
+        const finalScore = state.score;
+
         return {
             updatedModel: m,
             reward: rewardTotal,
@@ -245,7 +249,8 @@ async function runEpisode(page: any, model: Model): Promise<EpisodeStats> {
             avgQ: qCount ? qSum / qCount : 0,
             avgTdError: qCount ? tdSum / qCount : 0,
             epsilonUsed: m.epsilon,
-            success
+            success,
+            score: finalScore
         } as EpisodeResult;
     }, { model, actions: ACTIONS, dt: DT_MS, maxSteps: MAX_STEPS_PER_EPISODE, alpha: ALPHA, gamma: GAMMA }) as EpisodeResult;
 
@@ -260,13 +265,14 @@ async function runEpisode(page: any, model: Model): Promise<EpisodeStats> {
 
 function logHeader(): void {
     console.log("");
-    console.log("      ep |  reward  |  avg100 |  maxR  | bricks |  hits |  steps |  succ%  |  paddleDist |  eps  |  loss  |  qAvg  |  qMax  | steps/s");
-    console.log("---------+----------+---------+--------+--------+-------+--------+---------+-------------+-------+--------+--------+--------+--------");
+    console.log("      ep |  reward  |  score  |  avg100 |  maxR  | bricks |  hits |  steps |  succ%  |  paddleDist |  eps  |  loss  |  qAvg  |  qMax  | steps/s");
+    console.log("---------+----------+----------+---------+--------+--------+-------+--------+---------+-------------+-------+--------+--------+--------+--------");
 }
 
 function logRow(row: {
     episode: number;
     reward: number;
+    score: number;
     avgReward: number;
     maxReward: number;
     bricks: number;
@@ -283,6 +289,7 @@ function logRow(row: {
     console.log([
         row.episode.toString().padStart(8, " "),
         row.reward.toFixed(2).padStart(8, " "),
+        row.score.toFixed(2).padStart(8, " "),
         row.avgReward.toFixed(2).padStart(7, " "),
         row.maxReward.toFixed(2).padStart(6, " "),
         row.bricks.toString().padStart(6, " "),
